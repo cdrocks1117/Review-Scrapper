@@ -1,0 +1,27 @@
+from flask import Flask, render_template, request, send_file
+from scraper import fetch_reviews, reviews_to_excel
+import os
+
+app = Flask(__name__)
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    if request.method == "POST":
+        app_id = request.form["app_id"]
+        review_type = request.form.get("review_type")
+        sort_option = request.form.get("sort_option")
+        count = int(request.form.get("count", 500))
+        filename = request.form.get("filename") or None
+
+        reviews_data = fetch_reviews(app_id, rating_filter=None, count=count,
+                                     sort_option=sort_option, review_type=review_type)
+        if reviews_data:
+            saved_file = reviews_to_excel(reviews_data, filename)
+            return send_file(saved_file, as_attachment=True)
+        else:
+            return render_template("index.html", message="No reviews found.")
+
+    return render_template("index.html")
+
+if __name__ == "__main__":
+    app.run(debug=True)
